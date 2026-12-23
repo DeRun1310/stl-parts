@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Запчастини STL AUTO</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101112">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Запчастини">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#191a1c;color:#f3f1ec;font:17px/1.45 system-ui,-apple-system,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#191a1c}
+#cover{position:fixed;inset:0;z-index:2;background:#191a1c;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}
+#cover[hidden],form[hidden],#wait[hidden]{display:none}
+img{width:96px;height:96px;border-radius:20px}h1{font-size:26px;margin:0}p{margin:0;color:#b3b1ab;max-width:30ch}
+form{display:grid;gap:12px;width:min(320px,86vw)}
+input,button{font:inherit;min-height:52px;border-radius:10px;width:100%}
+input{background:#101112;color:#f3f1ec;border:1px solid #3d4145;padding:0 14px;text-align:center;font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+input::placeholder{color:#77797c}button{background:#ff7a1a;color:#1b1206;border:0;font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}#msg{color:#ff8f80;min-height:1.4em}
+</style></head><body>
+<div id="cover"><img src="icon-192.png" alt=""><h1>Запчастини STL AUTO</h1>
+<p id="wait">Завантаження…</p>
+<form id="form" hidden><label for="code">Введіть свій код доступу</label><input id="code" name="code" placeholder="7KQM-4XPD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button>Увійти</button><p id="msg" role="alert"></p></form></div>
+<script>
+{
+/* Адреса вебдодатка Google Apps Script. Змінюйте, лише якщо створите нове введення в дію */
+const APP='https://script.google.com/macros/s/AKfycbx2_KBL7MZNnrJ6wo7VSU_fONTo4x1ruxP7ojLCSX8VimDk9pmbIA3oVOPOEMOj21B4tw/exec';
+const KEY='stl-code',$=i=>document.getElementById(i);
+let frame=null,timer=0,mem='';
+/* Код зберігаємо у двох місцях: якщо телефон очистить одне, лишиться друге */
+const load=()=>{let v='';try{v=localStorage.getItem(KEY)||''}catch{}return v||decodeURIComponent((document.cookie.match(/(?:^|; )stl-code=([^;]*)/)||[])[1]||'')||mem};
+const save=v=>{mem=v;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch{}document.cookie='stl-code='+encodeURIComponent(v)+';path=/;max-age='+(v?34560000:0)+';samesite=strict'+(location.protocol=='https:'?';secure':'')};
+/* приймаємо код, посилання з #кодом або старе посилання з ?k= */
+const parse=s=>{s=String(s||'').trim();const m=s.match(/[#?&](?:k=)?([^#?&=\/]+)$/);if(m&&/[:\/]/.test(s))s=m[1];try{s=decodeURIComponent(s)}catch{}return /[:\/]/.test(s)?'':s};
+const good=s=>s.replace(/[^0-9a-zа-яіїєґ]/gi,'').length>=8;
+const ask=t=>{clearTimeout(timer);frame?.remove();frame=null;$('cover').hidden=false;$('wait').hidden=true;$('form').hidden=false;$('msg').textContent=t||''};
+const go=c=>{frame?.remove();$('cover').hidden=false;$('form').hidden=true;$('wait').hidden=false;$('wait').textContent='Завантаження…';
+ frame=document.createElement('iframe');frame.title='Облік запчастин';frame.allow='clipboard-write';frame.src=APP+'?w=1&k='+encodeURIComponent(c);document.body.append(frame);
+ clearTimeout(timer);timer=setTimeout(()=>$('cover').hidden=true,20000)};
+addEventListener('message',e=>{if(!frame||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;const m=e.data?.stl;
+ if(m=='ok'){clearTimeout(timer);$('cover').hidden=true}
+ if(m=='bad'){save('');ask('Цей код не діє. Перевірте його або попросіть новий.')}
+ if(m=='exit'){save('');ask()}});
+$('form').addEventListener('submit',e=>{e.preventDefault();const c=parse($('code').value);if(!good(c)){$('msg').textContent='У коді має бути 8 знаків.';return}save(c);$('code').value='';$('code').blur();go(c)});
+const start=()=>{const h=parse('x:'+location.hash);if(location.hash.length>1&&good(h)){save(h);history.replaceState(null,'',location.pathname)}const c=load();c?go(c):ask()};
+addEventListener('hashchange',()=>location.hash.length>1&&start());
+start();
+}
+</script></body></html>
