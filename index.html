@@ -32,14 +32,19 @@ input::placeholder{color:#77797c}button{background:#ff7a1a;color:#1b1206;border:
 const APP='https://script.google.com/macros/s/AKfycbx2_KBL7MZNnrJ6wo7VSU_fONTo4x1ruxP7ojLCSX8VimDk9pmbIA3oVOPOEMOj21B4tw/exec';
 const KEY='stl-code',$=i=>document.getElementById(i);
 let frame=null,timer=0,mem='';
+/* iPhone та iPad: код лишаємо в адресі сторінки. Тоді іконка на екрані чи закладка працює, навіть якщо Safari стер збережене.
+   Маніфест прибираємо, бо інакше іконка відкривала б адресу без коду */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;
+if(IOS)document.querySelector('link[rel=manifest]').remove();
+const url=c=>{try{history.replaceState(null,'',location.pathname+(IOS&&c?'#'+c.toUpperCase().trim().replace(/\s+/g,'-'):''))}catch{}};
 /* Код зберігаємо у двох місцях: якщо телефон очистить одне, лишиться друге */
 const load=()=>{let v='';try{v=localStorage.getItem(KEY)||''}catch{}return v||decodeURIComponent((document.cookie.match(/(?:^|; )stl-code=([^;]*)/)||[])[1]||'')||mem};
 const save=v=>{mem=v;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch{}document.cookie='stl-code='+encodeURIComponent(v)+';path=/;max-age='+(v?34560000:0)+';samesite=strict'+(location.protocol=='https:'?';secure':'')};
 /* приймаємо код, посилання з #кодом або старе посилання з ?k= */
 const parse=s=>{s=String(s||'').trim();const m=s.match(/[#?&](?:k=)?([^#?&=\/]+)$/);if(m&&/[:\/]/.test(s))s=m[1];try{s=decodeURIComponent(s)}catch{}return /[:\/]/.test(s)?'':s};
 const good=s=>s.replace(/[^0-9a-zа-яіїєґ]/gi,'').length>=8;
-const ask=t=>{clearTimeout(timer);frame?.remove();frame=null;$('cover').hidden=false;$('wait').hidden=true;$('form').hidden=false;$('msg').textContent=t||''};
-const go=c=>{frame?.remove();$('cover').hidden=false;$('form').hidden=true;$('wait').hidden=false;$('wait').textContent='Завантаження…';
+const ask=t=>{url('');clearTimeout(timer);frame?.remove();frame=null;$('cover').hidden=false;$('wait').hidden=true;$('form').hidden=false;$('msg').textContent=t||''};
+const go=c=>{url(c);frame?.remove();$('cover').hidden=false;$('form').hidden=true;$('wait').hidden=false;$('wait').textContent='Завантаження…';
  frame=document.createElement('iframe');frame.title='Облік запчастин';frame.allow='clipboard-write';frame.src=APP+'?w=1&k='+encodeURIComponent(c);document.body.append(frame);
  clearTimeout(timer);timer=setTimeout(()=>$('cover').hidden=true,20000)};
 addEventListener('message',e=>{if(!frame||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;const m=e.data?.stl;
@@ -47,7 +52,7 @@ addEventListener('message',e=>{if(!frame||!/^https:\/\/[a-z0-9-]+\.googleusercon
  if(m=='bad'){save('');ask('Цей код не діє. Перевірте його або попросіть новий.')}
  if(m=='exit'){save('');ask()}});
 $('form').addEventListener('submit',e=>{e.preventDefault();const c=parse($('code').value);if(!good(c)){$('msg').textContent='У коді має бути 8 знаків.';return}save(c);$('code').value='';$('code').blur();go(c)});
-const start=()=>{const h=parse('x:'+location.hash);if(location.hash.length>1&&good(h)){save(h);history.replaceState(null,'',location.pathname)}const c=load();c?go(c):ask()};
+const start=()=>{const h=parse('x:'+location.hash);if(location.hash.length>1&&good(h)){save(h)}const c=load();c?go(c):ask()};
 addEventListener('hashchange',()=>location.hash.length>1&&start());
 start();
 }
