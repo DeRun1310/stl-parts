@@ -50,12 +50,13 @@ const parse=s=>{s=String(s||'').trim();const m=s.match(/[#?&](?:k=)?([^#?&=\/]+)
 const good=s=>s.replace(/[^0-9a-zа-яіїєґ]/gi,'').length>=8;
 const ask=t=>{url('');clearTimeout(timer);frame?.remove();frame=null;$('cover').hidden=false;$('wait').hidden=true;$('form').hidden=false;$('msg').textContent=t||''};
 const go=c=>{url(c);frame?.remove();$('cover').hidden=false;$('form').hidden=true;$('wait').hidden=false;$('wait').textContent='Завантаження…';
- frame=document.createElement('iframe');frame.title='Облік запчастин';frame.allow='clipboard-write';frame.src=APP+'?w=1&f=1&t='+(document.documentElement.dataset.t||'dark')+'&k='+encodeURIComponent(c);document.body.append(frame);
+ frame=document.createElement('iframe');frame.title='Облік запчастин';frame.allow='clipboard-write';frame.src=APP+'?w=1&f=1&r=1&t='+(document.documentElement.dataset.t||'dark')+'&k='+encodeURIComponent(c);document.body.append(frame);
  clearTimeout(timer);timer=setTimeout(()=>$('cover').hidden=true,20000)};
 addEventListener('message',e=>{if(!frame||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;const m=e.data?.stl;
  if(m=='ok'){clearTimeout(timer);$('cover').hidden=true}
  if(m=='bad'){save('');ask('Цей код не діє. Перевірте його або попросіть новий.')}
  if(m=='exit'){save('');ask()}
+ if(m=='reload')location.reload();
  if(m=='theme'){const t=e.data.t=='light'?'light':'dark';document.documentElement.dataset.t=t;try{localStorage.setItem('stl-theme',t)}catch{}}
  if(m=='pdf')pdf(String(e.data.name||'Звіт.pdf'),String(e.data.data||''))});
 /* Готовий PDF зі звітом: на телефоні відкриває «Поділитися» (там є друк і збереження), на комп'ютері зберігає файл */
