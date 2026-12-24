@@ -15,7 +15,8 @@
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#191a1c;color:#f3f1ec;font:17px/1.45 system-ui,-apple-system,sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#191a1c}
 #cover{position:fixed;inset:0;z-index:2;background:#191a1c;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}
-#cover[hidden],form[hidden],#wait[hidden]{display:none}
+#cover[hidden],form[hidden],#wait[hidden],#file[hidden]{display:none}
+#file{position:fixed;inset:0;z-index:3;background:#000b;display:grid;place-content:center;padding:16px}#file div{display:grid;gap:12px;width:min(340px,88vw);background:#232527;border-radius:16px;padding:20px}#file p{color:#f3f1ec;overflow-wrap:anywhere}#file a{display:grid;place-content:center;min-height:52px;border-radius:10px;background:#2f3235;color:#f3f1ec;font-weight:600;text-decoration:none}#shut{background:#2f3235;color:#f3f1ec}[hidden]{display:none!important}
 img{width:96px;height:96px;border-radius:20px}h1{font-size:26px;margin:0}p{margin:0;color:#b3b1ab;max-width:30ch}
 form{display:grid;gap:12px;width:min(320px,86vw)}
 input,button{font:inherit;min-height:52px;border-radius:10px;width:100%}
@@ -26,6 +27,7 @@ input::placeholder{color:#77797c}button{background:#ff7a1a;color:#1b1206;border:
 <div id="cover"><img src="icon-192.png" alt=""><h1>Запчастини STL AUTO</h1>
 <p id="wait">Завантаження…</p>
 <form id="form" hidden><label for="code">Введіть свій код доступу</label><input id="code" name="code" placeholder="7KQM-4XPD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button>Увійти</button><p id="msg" role="alert"></p></form></div>
+<div id="file" role="dialog" aria-modal="true" aria-labelledby="fname" hidden><div><p id="fname"></p><button id="share">Поділитися або надрукувати</button><a id="save">Зберегти файл</a><button id="shut">Закрити</button></div></div>
 <script>
 {
 /* Адреса вебдодатка Google Apps Script. Змінюйте, лише якщо створите нове введення в дію */
@@ -45,12 +47,20 @@ const parse=s=>{s=String(s||'').trim();const m=s.match(/[#?&](?:k=)?([^#?&=\/]+)
 const good=s=>s.replace(/[^0-9a-zа-яіїєґ]/gi,'').length>=8;
 const ask=t=>{url('');clearTimeout(timer);frame?.remove();frame=null;$('cover').hidden=false;$('wait').hidden=true;$('form').hidden=false;$('msg').textContent=t||''};
 const go=c=>{url(c);frame?.remove();$('cover').hidden=false;$('form').hidden=true;$('wait').hidden=false;$('wait').textContent='Завантаження…';
- frame=document.createElement('iframe');frame.title='Облік запчастин';frame.allow='clipboard-write';frame.src=APP+'?w=1&k='+encodeURIComponent(c);document.body.append(frame);
+ frame=document.createElement('iframe');frame.title='Облік запчастин';frame.allow='clipboard-write';frame.src=APP+'?w=1&f=1&k='+encodeURIComponent(c);document.body.append(frame);
  clearTimeout(timer);timer=setTimeout(()=>$('cover').hidden=true,20000)};
 addEventListener('message',e=>{if(!frame||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return;const m=e.data?.stl;
  if(m=='ok'){clearTimeout(timer);$('cover').hidden=true}
  if(m=='bad'){save('');ask('Цей код не діє. Перевірте його або попросіть новий.')}
- if(m=='exit'){save('');ask()}});
+ if(m=='exit'){save('');ask()}
+ if(m=='pdf')pdf(String(e.data.name||'Звіт.pdf'),String(e.data.data||''))});
+/* Готовий PDF зі звітом: на телефоні відкриває «Поділитися» (там є друк і збереження), на комп'ютері зберігає файл */
+let link='';
+const pdf=(name,data)=>{let file;try{file=new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name,{type:'application/pdf'})}catch{return}
+ if(link)URL.revokeObjectURL(link);link=URL.createObjectURL(file);const a=$('save');a.href=link;a.download=name;
+ const can=navigator.maxTouchPoints>0&&navigator.canShare?.({files:[file]});$('fname').textContent='Готово: '+name;$('share').hidden=!can;
+ $('share').onclick=()=>navigator.share({files:[file]}).then(()=>$('file').hidden=true,()=>{});$('file').hidden=false;if(!can){a.click();a.focus()}else $('share').focus()};
+$('shut').onclick=()=>$('file').hidden=true;
 $('form').addEventListener('submit',e=>{e.preventDefault();const c=parse($('code').value);if(!good(c)){$('msg').textContent='У коді має бути 8 знаків.';return}save(c);$('code').value='';$('code').blur();go(c)});
 const start=()=>{const h=parse('x:'+location.hash);if(location.hash.length>1&&good(h)){save(h)}const c=load();c?go(c):ask()};
 addEventListener('hashchange',()=>location.hash.length>1&&start());
